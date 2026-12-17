@@ -14,6 +14,13 @@
 // contact：家長要求刪除帳號或分數時的聯絡方式，會顯示在登入說明裡。
 //   例如 "Wayne（LINE 群組私訊）"。留空則顯示「請聯絡提供這個遊戲網址的家長」。
 window.GAME_CONFIG = {
-  firebase: null,
-  contact: ""
+  firebase:{
+  apiKey: "AIzaSyBPr1hvTXHNMVJqYBBfX4uK-YCYJPOLjmY",
+  authDomain: "shengzi-game.firebaseapp.com",
+  projectId: "shengzi-game",
+  storageBucket: "shengzi-game.firebasestorage.app",
+  messagingSenderId: "388570407380",
+  appId: "1:388570407380:web:34c141819b9296fedf7641"
+},
+  contact: "kuo.wayne107@gmail.com"
 };

@@ -1,0 +1,49 @@
+rules_version = '2';
+// 生字守衛戰 排行榜權限規則
+// - 只有用 Google 登入的家長帳號能讀、寫排行榜
+// - 每個帳號只能寫自己那一筆（文件編號＝登入帳號的 uid）
+// - 只能存：暱稱、分數、天數、回數、更新時間（不能存 Email、姓名等其他欄位）
+// - 分數只能往上加、一次最多加 400 分、兩次上傳至少隔 30 秒
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function isParent() {
+      return request.auth != null
+        && request.auth.token.firebase.sign_in_provider == 'google.com';
+        // 想限定某個網域的帳號才能玩，把上一行結尾的分號拿掉，改成：
+        // && request.auth.token.email.matches('.*@example[.]com$');
+    }
+
+    match /weeks/{week}/players/{uid} {
+      function valid() {
+        let d = request.resource.data;
+        return d.keys().hasOnly(['name', 'score', 'days', 'sessions', 'updated'])
+          && d.name is string && d.name.size() >= 1 && d.name.size() <= 8
+          && d.score is int && d.score >= 0 && d.score <= 6000
+          && d.days is int && d.days >= 0 && d.days <= 7
+          && d.sessions is int && d.sessions >= 0 && d.sessions <= 300
+          && d.updated == request.time;
+      }
+
+      allow read: if isParent();
+
+      allow create: if isParent()
+        && request.auth.uid == uid
+        && valid()
+        && request.resource.data.score <= 400;
+
+      allow update: if isParent()
+        && request.auth.uid == uid
+        && valid()
+        && request.resource.data.score >= resource.data.score
+        && request.resource.data.score - resource.data.score <= 400
+        && request.time > resource.data.updated + duration.value(30, 's');
+
+      allow delete: if false;
+    }
+
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

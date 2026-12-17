@@ -211,13 +211,16 @@ label{display:block;font-weight:700;margin-top:10px}
 @media(max-width:760px){.pgrid{grid-template-columns:minmax(0,1fr)}}
 textarea{width:100%;min-height:150px;font:15px/1.6 inherit;border:2px solid var(--line);border-radius:12px;padding:10px;background:var(--bg);color:var(--ink)}
 </style>
+<section id="pin" class="hidden">
+ <div class="card" style="max-width:420px;margin:0 auto"><h2 style="font-size:24px">家長設定</h2>
+  <label for="pinIn">請輸入 4 位數家長密碼</label><input id="pinIn" type="password" inputmode="numeric" maxlength="4" autocomplete="off">
+  <div class="row"><button class="go" id="bPin">進入</button><button id="bHome6">回基地</button><span class="muted" id="pinMsg"></span></div></div>
+</section>
 <section id="parent" class="hidden">
  <div class="pgrid">
   <div class="card"><h2 style="font-size:24px">字庫</h2>
    <p id="srcInfo"></p>
-   <p class="muted">字庫是 CSV 檔，欄位：字,注音,詞語,冊別,課次。新字依檔案裡的順序出現。全班共用的字庫請改網站上的 words.csv；這裡匯入的只影響這台電腦。</p>
-   <label for="csvIn">匯入 CSV（用 Excel 另存「CSV UTF-8」）</label><input type="file" id="csvIn" accept=".csv,text/csv">
-   <div class="row"><button id="bDefault">改回網站字庫</button></div><div class="muted" id="csvMsg"></div>
+   <p class="muted">字庫由網站統一提供（words.csv），所有人都用同一份題目，排行榜才公平。</p>
   </div>
   <div class="card"><h2 style="font-size:24px">本週報告</h2>
    <p class="muted">按「複製報告」貼給 Claude，就能幫你分析他常錯的字。</p>
@@ -229,7 +232,7 @@ textarea{width:100%;min-height:150px;font:15px/1.6 inherit;border:2px solid var(
  </div>
 </section>
 </main>
-<footer class="wrap muted" style="padding-bottom:24px;font-size:13px">生字守衛戰 v1.0 正式版・2026-12-17</footer>
+<footer class="wrap muted" style="padding-bottom:24px;font-size:13px">生字守衛戰 v1.1 正式版・2026-12-17</footer>
 
 <script>
 {
@@ -2886,8 +2889,7 @@ function parseCSV(tx){const rows=[];for(const line of tx.replace(/^\uFEFF/,'').s
  const f=line.split(',').map(s=>s.trim().replace(/^"|"$/g,''));if(f[0]==='字'&&f[1]==='注音')continue;const[c,z,w,b='',n='']=f;
  if(c&&[...c].length===1&&z&&w&&w.includes(c))rows.push({c,z,w,b,n})}return rows}
 function useRows(rows,src){const m=new Map();for(const r of rows){let it=m.get(r.c);if(!it){it={c:r.c,z:r.z,w:r.w,b:r.b,rows:[]};m.set(r.c,it)}if(!it.rows.some(x=>x.w===r.w))it.rows.push({z:r.z,w:r.w})}ITEMS=[...m.values()];SRC=src}
-async function loadWords(){let local=null;try{local=localStorage.getItem(CSVKEY)}catch(e){}
- if(local){const r=parseCSV(local);if(r.length)return useRows(r,'這台電腦匯入的字庫')}
+async function loadWords(){try{localStorage.removeItem(CSVKEY)}catch(e){}
  try{const res=await fetch('words.csv',{cache:'no-cache'});if(res.ok){const r=parseCSV(await res.text());if(r.length)return useRows(r,'網站字庫 words.csv')}}catch(e){}
  useRows(builtinRows(),'內建字庫（找不到 words.csv）')}
 const books=()=>[...new Set(ITEMS.map(i=>i.b||'未分冊'))];
@@ -2896,7 +2898,7 @@ const books=()=>[...new Set(ITEMS.map(i=>i.b||'未分冊'))];
 function save(){S.t=Date.now();try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
 function rollWeek(){const k=weekKey();if(S.week.k!==k)S.week={k,score:0,days:[],ses:0}}
 function hdr(){rollWeek();$('stars').textContent=S.stars;$('streak').textContent=S.streak;$('wscore').textContent=S.week.score}
-function show(id){for(const s of ['home','quiz','result','coll','rank','wrong','parent'])$(s).classList.toggle('hidden',s!==id);scrollTo(0,0)}
+function show(id){for(const s of ['home','quiz','result','coll','rank','wrong','parent','pin'])$(s).classList.toggle('hidden',s!==id);scrollTo(0,0)}
 function say(t){try{const s=speechSynthesis;s.cancel();const u=new SpeechSynthesisUtterance(t);u.lang='zh-TW';u.rate=.8;const v=s.getVoices().find(v=>/zh[-_]TW/i.test(v.lang));if(v)u.voice=v;s.speak(u)}catch(e){}}
 
 /* ---------- 圖 ---------- */
@@ -3091,18 +3093,18 @@ function report(){rollWeek();const m=ITEMS.filter(i=>P(i.c)&&P(i.c).b>=4).length
  const w=wrongList().slice(0,15).map(i=>`${i.c}（${i.z}・${i.w}，錯${P(i.c).w}次）`).join('、');
  return`生字守衛戰報告 ${ymdOf(new Date())}\n本週（${S.week.k} 起）努力分 ${S.week.score}，打了 ${S.week.ses} 回、${S.week.days.length} 天；連續打卡 ${S.streak} 天。\n字庫 ${ITEMS.length} 字：練過 ${s} 字，已會寫（熟練度4以上）${m} 字。\n最常錯的字：${w||'無'}`}
 let rs=0;
-$('bParent').onclick=()=>{$('srcInfo').textContent=`目前使用：${SRC}，共 ${ITEMS.length} 字，${books().length} 冊。`;$('report').value=report();$('copyMsg').textContent='';$('csvMsg').textContent='';rs=0;$('bReset').textContent='清除這台電腦的進度';
+function openParent(){$('srcInfo').textContent=`目前使用：${SRC}，共 ${ITEMS.length} 字，${books().length} 冊。`;$('report').value=report();$('copyMsg').textContent='';rs=0;$('bReset').textContent='清除這台電腦的進度';
  $('cloudSt').textContent=cloud?(cloud.on()?`已連上排行榜（家長已登入）。${S.name?`暱稱「${S.name}」。`:'尚未設定暱稱。'}`:'已連上排行榜，家長尚未登入。'):(CFG.firebase&&CFG.firebase.apiKey?'有設定雲端，但連線失敗，請檢查 Firebase 設定。':'單機模式（config.js 尚未填 Firebase 設定）。進度只存在這台電腦。');show('parent')};
 $('bCopy').onclick=async()=>{try{await navigator.clipboard.writeText($('report').value);$('copyMsg').textContent='已複製，可以貼給 Claude。'}catch(e){$('report').select();$('copyMsg').textContent='請按 Ctrl+C 複製'}};
-$('csvIn').onchange=async e=>{const f=e.target.files[0];if(!f)return;const tx=await f.text();const r=parseCSV(tx);
- if(!r.length){$('csvMsg').textContent='讀不到資料，請確認欄位是「字,注音,詞語,冊別,課次」且存成 CSV UTF-8。';return}
- try{localStorage.setItem(CSVKEY,tx)}catch(e){}useRows(r,'這台電腦匯入的字庫');$('csvMsg').textContent=`已匯入 ${r.length} 字。`;$('srcInfo').textContent=`目前使用：${SRC}，共 ${ITEMS.length} 字。`};
-$('bDefault').onclick=async()=>{try{localStorage.removeItem(CSVKEY)}catch(e){}await loadWords();$('srcInfo').textContent=`目前使用：${SRC}，共 ${ITEMS.length} 字。`};
 $('bReset').onclick=()=>{if(!rs){rs=1;$('bReset').textContent='再按一次確定清除';return}const k={name:S.name};S=Object.assign(fresh(),k);save();rs=0;$('bReset').textContent='已清除';hdr()};
 
 $('bStart').onclick=()=>run('practice',plan());
 $('bColl').onclick=coll;$('bRank').onclick=rank;
-for(const id of ['bHome1','bHome2','bHome3','bHome4','bHome5'])$(id).onclick=home;
+for(const id of ['bHome1','bHome2','bHome3','bHome4','bHome5','bHome6'])$(id).onclick=home;
+const PIN=String(CFG.parentPin||'4106');
+$('bParent').onclick=()=>{$('pinIn').value='';$('pinMsg').textContent='';show('pin');$('pinIn').focus()};
+$('bPin').onclick=()=>{if($('pinIn').value===PIN){$('pinIn').value='';openParent()}else{$('pinMsg').textContent='密碼不對';$('pinIn').value=''}};
+$('pinIn').addEventListener('keydown',e=>{if(e.key==='Enter')$('bPin').click()});
 
 async function start(d){let s=d&&d.S;if(!s){try{s=JSON.parse(localStorage.getItem(KEY)||'null')}catch(e){}}if(s)S=Object.assign(fresh(),s);
  await loadWords();home();try{speechSynthesis.getVoices()}catch(e){}

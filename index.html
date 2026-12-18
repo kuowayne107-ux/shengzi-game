@@ -72,7 +72,7 @@ header h1 span{color:#a5e36b}
   <button id="bColl"><b>守衛收藏</b><span class="muted">收集碎片、換角色</span></button>
   <button id="bRank"><b>排行榜</b><span class="muted" id="rankHint">每週一重新開始</span></button>
   <button id="bWrong"><b>錯題本 <span id="wn"></span></b><span class="muted">常錯的字集中打</span></button>
-  <button id="bParent"><b>家長設定</b><span class="muted">字庫、報告、檢測</span></button>
+  <button id="bParent"><b>家長設定</b><span class="muted">批改嚴格度、本週報告</span></button>
  </div>
 </section>
 
@@ -213,7 +213,7 @@ label{display:block;font-weight:700;margin-top:10px}
 </section>
 
 <style>
-.pgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.pgrid{display:grid;grid-template-columns:minmax(0,1fr);gap:14px;max-width:720px}
 @media(max-width:760px){.pgrid{grid-template-columns:minmax(0,1fr)}}
 textarea{width:100%;min-height:150px;font:15px/1.6 inherit;border:2px solid var(--line);border-radius:12px;padding:10px;background:var(--bg);color:var(--ink)}
 </style>
@@ -235,17 +235,8 @@ textarea{width:100%;min-height:150px;font:15px/1.6 inherit;border:2px solid var(
   <p class="muted" style="text-align:center" id="pScore"></p>
  </div>
 </section>
-<section id="pin" class="hidden">
- <div class="card" style="max-width:420px;margin:0 auto"><h2 style="font-size:24px">家長設定</h2>
-  <label for="pinIn">請輸入 4 位數家長密碼</label><input id="pinIn" type="password" inputmode="numeric" maxlength="4" autocomplete="off">
-  <div class="row"><button class="go" id="bPin">進入</button><button id="bHome6">回基地</button><span class="muted" id="pinMsg"></span></div></div>
-</section>
 <section id="parent" class="hidden">
  <div class="pgrid">
-  <div class="card"><h2 style="font-size:24px">字庫</h2>
-   <p id="srcInfo"></p>
-   <p class="muted">字庫由網站統一提供（words.csv），所有人都用同一份題目，排行榜才公平。</p>
-  </div>
   <div class="card"><h2 style="font-size:24px">手寫批改嚴格度</h2>
    <p class="muted">依孩子的程度選擇。寫字容易挫折的孩子可以先用寬鬆，熟練後再調嚴格。越嚴格，手寫題答對的努力分越高。</p>
    <div id="strictBox" class="row" style="flex-direction:column;align-items:stretch">
@@ -263,7 +254,7 @@ textarea{width:100%;min-height:150px;font:15px/1.6 inherit;border:2px solid var(
  </div>
 </section>
 </main>
-<footer class="wrap muted" style="padding-bottom:24px;font-size:13px">生字守衛戰 v1.4 正式版・2026-12-18</footer>
+<footer class="wrap muted" style="padding-bottom:24px;font-size:13px">生字守衛戰 v1.5 正式版・2026-12-18</footer>
 
 <script>
 {
@@ -2950,7 +2941,7 @@ async function syncDown(){if(!cloud||!cloud.on())return;let r;try{r=await cloud.
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'&&upT){clearTimeout(upT);syncUp()}});
 function rollWeek(){const k=weekKey();if(S.week.k!==k)S.week={k,score:0,days:[],ses:0}}
 function hdr(){rollWeek();$('stars').textContent=S.stars;$('streak').textContent=S.streak;$('wscore').textContent=S.week.score}
-function show(id){for(const s of ['home','quiz','result','coll','rank','wrong','parent','pin','prac'])$(s).classList.toggle('hidden',s!==id);scrollTo(0,0)}
+function show(id){for(const s of ['home','quiz','result','coll','rank','wrong','parent','prac'])$(s).classList.toggle('hidden',s!==id);scrollTo(0,0)}
 function say(t){try{const s=speechSynthesis;s.cancel();const u=new SpeechSynthesisUtterance(t);u.lang='zh-TW';u.rate=.8;const v=s.getVoices().find(v=>/zh[-_]TW/i.test(v.lang));if(v)u.voice=v;s.speak(u)}catch(e){}}
 
 /* ---------- 圖 ---------- */
@@ -3191,7 +3182,7 @@ function report(){rollWeek();const m=ITEMS.filter(i=>P(i.c)&&P(i.c).b>=4).length
  const w=wrongList().slice(0,15).map(i=>`${i.c}（${i.z}・${i.w}，錯${P(i.c).w}次）`).join('、');
  return`生字守衛戰報告 ${ymdOf(new Date())}\n本週（${S.week.k} 起）努力分 ${S.week.score}，打了 ${S.week.ses} 回、${S.week.days.length} 天；連續打卡 ${S.streak} 天。\n字庫 ${ITEMS.length} 字：練過 ${s} 字，已會寫（熟練度4以上）${m} 字。手寫批改：${lvl().n}。\n最常錯的字：${w||'無'}`}
 let rs=0;
-function openParent(){for(const r of document.querySelectorAll('input[name=strict]'))r.checked=r.value===(S.strict||'std');$('strictMsg').textContent='';$('srcInfo').textContent=`目前使用：${SRC}，共 ${ITEMS.length} 字，${books().length} 冊。`;$('report').value=report();$('copyMsg').textContent='';rs=0;$('bReset').textContent='清除這台電腦的進度';
+function openParent(){for(const r of document.querySelectorAll('input[name=strict]'))r.checked=r.value===(S.strict||'std');$('strictMsg').textContent='';$('report').value=report();$('copyMsg').textContent='';rs=0;$('bReset').textContent='清除這台電腦的進度';
  $('cloudSt').textContent=cloud?(cloud.on()?`已連上排行榜（家長已登入）。${S.name?`暱稱「${S.name}」。`:'尚未設定暱稱。'}遊戲進度會自動存到雲端，換電腦登入同一個帳號就能接著玩。${syncTx?' '+syncTx:''}`:'已連上排行榜，家長尚未登入。登入後進度才會存到雲端。'):(CFG.firebase&&CFG.firebase.apiKey?'有設定雲端，但連線失敗，請檢查 Firebase 設定。':'單機模式（config.js 尚未填 Firebase 設定）。進度只存在這台電腦。');show('parent')};
 $('strictBox').addEventListener('change',e=>{if(e.target.name!=='strict')return;S.strict=e.target.value;save();$('strictMsg').textContent=`已改成「${lvl().n}」，下一題開始生效。`});
 $('bCopy').onclick=async()=>{try{await navigator.clipboard.writeText($('report').value);$('copyMsg').textContent='已複製，可以貼給 Claude。'}catch(e){$('report').select();$('copyMsg').textContent='請按 Ctrl+C 複製'}};
@@ -3199,11 +3190,8 @@ $('bReset').onclick=()=>{if(!rs){rs=1;$('bReset').textContent='再按一次確�
 
 $('bStart').onclick=()=>run('practice',plan());
 $('bColl').onclick=coll;$('bRank').onclick=rank;
-for(const id of ['bHome1','bHome2','bHome3','bHome4','bHome5','bHome6'])$(id).onclick=home;
-const PIN=String(CFG.parentPin||'4106');
-$('bParent').onclick=()=>{$('pinIn').value='';$('pinMsg').textContent='';show('pin');$('pinIn').focus()};
-$('bPin').onclick=()=>{if($('pinIn').value===PIN){$('pinIn').value='';openParent()}else{$('pinMsg').textContent='密碼不對';$('pinIn').value=''}};
-$('pinIn').addEventListener('keydown',e=>{if(e.key==='Enter')$('bPin').click()});
+for(const id of ['bHome1','bHome2','bHome3','bHome4','bHome5'])$(id).onclick=home;
+$('bParent').onclick=openParent;
 
 async function start(d){let s=d&&d.S;if(!s){try{s=JSON.parse(localStorage.getItem(KEY)||'null')}catch(e){}}if(s)S=Object.assign(fresh(),s);
  await loadWords();home();loadStrokes();try{speechSynthesis.getVoices()}catch(e){}

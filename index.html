@@ -126,7 +126,7 @@ header h1 span{color:#a5e36b}
   <button class="say" id="bSay">再聽一次</button>
   <div id="pick" class="opts kai"></div>
   <div id="write" class="hidden"><div class="wr">
-   <div><canvas id="cv" class="tg"></canvas><div class="row" id="wbtn" style="justify-content:center"><button id="bClear">擦掉重寫</button><button class="go" id="bDone">寫好了</button></div></div>
+   <div><canvas id="cv" class="tg"></canvas><div class="row" id="wbtn" style="justify-content:center"><button id="bClear">擦掉重寫</button><button class="go" id="bDone">寫好了</button></div><div class="hwbox hidden" id="hwBox"><label for="hwIn">用蒙恬手寫板寫在這裡：</label><input id="hwIn" class="kai hwin" autocomplete="off" spellcheck="false"></div></div>
    <div id="reveal" class="hidden" style="text-align:center"><div class="tg kai ans" id="ansC"></div>
     <div class="row" style="justify-content:center" id="selfJudge"><button style="background:var(--ok);border-color:var(--ok);color:#fff;font-weight:900" id="bRight">我寫對了</button><button class="go" id="bWrongW">還要再練</button></div></div>
   </div></div>
@@ -220,6 +220,7 @@ textarea{width:100%;min-height:150px;font:15px/1.6 inherit;border:2px solid var(
 <style>
 .trace{position:relative;width:min(300px,80vw);margin:0 auto}
 .trace canvas{width:100%;touch-action:none;display:block}
+.hwbox{text-align:center;margin-top:12px}.hwbox label{display:block;font-weight:700;margin-bottom:6px}.hwin{font-size:44px!important;width:130px!important;min-height:70px;text-align:center;border:3px solid var(--hot)!important}
 .ghost{position:absolute;inset:0;display:grid;place-items:center;font-size:min(225px,60vw);line-height:1;color:rgba(192,57,43,.2);pointer-events:none}
 </style>
 <section id="prac" class="hidden">
@@ -229,7 +230,7 @@ textarea{width:100%;min-height:150px;font:15px/1.6 inherit;border:2px solid var(
   <div class="word" id="pword"></div>
   <button class="say" id="bPSay">聽讀音</button>
   <div id="ppad"><div class="trace"><canvas id="pcv" class="tg"></canvas><div class="ghost kai" id="ghost"></div></div>
-   <div class="row" style="justify-content:center"><button id="bPClear">擦掉重寫</button><button class="go" id="bPDone">寫好了</button><button id="bPSkip">跳過這個字</button></div></div>
+   <div class="row" style="justify-content:center"><button id="bPClear">擦掉重寫</button><button class="go" id="bPDone">寫好了</button><button id="bPSkip">跳過這個字</button></div><div class="hwbox hidden" id="hwBoxP"><label for="phwIn">用蒙恬手寫板寫在這裡：</label><input id="phwIn" class="kai hwin" autocomplete="off" spellcheck="false"></div></div>
   <div class="fb" id="pfb"></div>
   <div class="row hidden" id="pEnd" style="justify-content:center"><button class="go big" id="bPAgain">再練一組</button><button id="bPHome">回基地</button></div>
   <p class="muted" style="text-align:center" id="pScore"></p>
@@ -244,6 +245,9 @@ textarea{width:100%;min-height:150px;font:15px/1.6 inherit;border:2px solid var(
     <label style="font-weight:400;margin:0"><input type="radio" name="strict" value="std" style="width:auto;min-height:0"> <b>標準</b>：建議設定（手寫題 +5 分）</label>
     <label style="font-weight:400;margin:0"><input type="radio" name="strict" value="strict" style="width:auto;min-height:0"> <b>嚴格</b>：每一筆的位置都要寫得準（手寫題 +6 分）</label>
    </div><div class="muted" id="strictMsg"></div>
+   <h2 style="font-size:24px;margin-top:20px">蒙恬手寫板</h2>
+   <label style="display:flex;gap:10px;align-items:flex-start;font-weight:400;margin:0"><input type="checkbox" id="ppOn" style="width:24px;min-height:24px;margin-top:2px"> 我家用蒙恬手寫板，在「手寫模式」下作答</label>
+   <p class="muted">開啟後，手寫題旁會多一個輸入框。孩子在手寫板上寫字，蒙恬辨識出來的字會自動送進來批改。若手寫板切成「滑鼠模式」，直接寫在格子裡即可，不用開這個。</p><div class="muted" id="ppMsg"></div>
    <h2 style="font-size:24px;margin-top:20px">本週報告</h2>
    <p class="muted">按「複製報告」貼給 Claude，就能幫你分析他常錯的字。</p>
    <textarea id="report" readonly></textarea>
@@ -254,7 +258,7 @@ textarea{width:100%;min-height:150px;font:15px/1.6 inherit;border:2px solid var(
  </div>
 </section>
 </main>
-<footer class="wrap muted" style="padding-bottom:24px;font-size:13px">生字守衛戰 v1.5 正式版・2026-12-18</footer>
+<footer class="wrap muted" style="padding-bottom:24px;font-size:13px">生字守衛戰 v1.6 正式版・2026-12-18</footer>
 
 <script>
 {
@@ -2900,7 +2904,7 @@ const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(M
 const ymdOf=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
 const today=()=>{const d=new Date();return Math.floor((d.getTime()-d.getTimezoneOffset()*6e4)/864e5)};
 const weekKey=()=>{const d=new Date();d.setDate(d.getDate()-(d.getDay()+6)%7);return ymdOf(d)};
-const fresh=()=>({strict:'std',sup:'',pz:{d:-1,p:0},prog:{},stars:0,streak:0,last:-1,chest:-1,shards:{},owned:['pencil'],eq:'pencil',name:'',week:{k:'',score:0,days:[],ses:0},td:{d:-1,n:0},t:0});
+const fresh=()=>({pp:false,strict:'std',sup:'',pz:{d:-1,p:0},prog:{},stars:0,streak:0,last:-1,chest:-1,shards:{},owned:['pencil'],eq:'pencil',name:'',week:{k:'',score:0,days:[],ses:0},td:{d:-1,n:0},t:0});
 let S=fresh(),ITEMS=[],SRC='',cloud=null,lastRank=null;
 const P=c=>S.prog[c],eq=id=>S.eq===id,has=id=>S.eq===id||S.sup===id,gOf=id=>G.find(g=>g.id===id)||G[0];
 const maxH=()=>3+(has('eraser')?1:0)+(has('bag')?2:0);
@@ -3008,7 +3012,7 @@ function ask(){cur=Q[qi];answered=false;if(!cur.i){cur.i=nextNew();cur.fresh=!P(
  $('word').innerHTML=wordHTML(cur.v,false);$('fb').textContent='';$('fb').className='fb';$('bNext').classList.add('hidden');
  const w=cur.t==='write';$('pick').classList.toggle('hidden',w);$('write').classList.toggle('hidden',!w);
  $('qhint').textContent=w?'聽聽看，把空格裡的字寫在格子裡':'聽聽看，空格裡是哪個字？';
- wTry=0;if(w){$('reveal').classList.add('hidden');$('wbtn').classList.remove('hidden');sizeCv()}
+ wTry=0;$('hwBox').classList.toggle('hidden',!(w&&S.pp));$('hwIn').value='';if(w){$('reveal').classList.add('hidden');$('wbtn').classList.remove('hidden');sizeCv();if(S.pp)setTimeout(()=>$('hwIn').focus(),50)}
  else $('pick').innerHTML=opts(it).map(c=>`<button data-c="${esc(c)}">${esc(c)}</button>`).join('');
  say(spoken(cur.v))}
 function mark(it,ok){if(answered)return;answered=true;const p=S.prog[it.c]||(S.prog[it.c]={b:0,d:0,w:0}),hadW=p.w>0,t=cur.t;
@@ -3064,19 +3068,29 @@ function pScoreTx(){$('pScore').textContent=`今天練習區積分 ${pzToday().p
 function pracStart(){const w=wrongList().slice(0,4);let L=w.concat(shuffle(ITEMS.filter(i=>P(i.c)&&!w.includes(i))).slice(0,6-w.length));
  if(L.length<6)L=L.concat(ITEMS.filter(i=>!L.includes(i)).slice(0,6-L.length));PQ=shuffle(L);pi=0;pstep=0;pgot=0;$('pEnd').classList.add('hidden');$('ppad').classList.remove('hidden');$('bPSay').classList.remove('hidden');show('prac');pAsk()}
 function pAsk(){if(pi>=PQ.length)return pEnd();const it=PQ[pi];if(!it.v||pstep===0){const r=it.rows[Math.floor(Math.random()*it.rows.length)];it.v={c:it.c,z:r.z,w:r.w}}
- ptry=0;$('pn').textContent=`第 ${pi+1} / ${PQ.length} 個字`;$('pbar').style.width=(pi/PQ.length*100)+'%';
+ ptry=0;$('hwBoxP').classList.toggle('hidden',!S.pp);$('phwIn').value='';if(S.pp)setTimeout(()=>$('phwIn').focus(),50);$('pn').textContent=`第 ${pi+1} / ${PQ.length} 個字`;$('pbar').style.width=(pi/PQ.length*100)+'%';
  $('phint').textContent=pstep===0?'第 1 步：照著淡淡的字描一次':'第 2 步：不看提示，自己寫一次';
  $('ghost').textContent=pstep===0?it.c:'';$('pword').innerHTML=wordHTML(it.v,pstep===0);$('pfb').textContent='';$('pfb').className='fb';P2.size();pScoreTx();if(pstep===0)say(spoken(it.v))}
 function pEnd(){$('ppad').classList.add('hidden');$('bPSay').classList.add('hidden');$('pEnd').classList.remove('hidden');$('pword').innerHTML='';$('ghost').textContent='';$('phint').textContent='';
  $('pfb').textContent=`這組練完了！寫對 ${pgot} 個字`;$('pfb').className='fb ok';$('pbar').style.width='100%';pScoreTx();postScore().catch(()=>{})}
+function pPass(){if(pstep===0){pstep=1;pAsk();$('pfb').textContent='描得很好！';$('pfb').className='fb ok';return}
+  const z=pzToday(),g=z.p<PZMAX?3:0;z.p+=g;pgot++;rollWeek();S.week.score+=g;const t=today();if(!S.week.days.includes(t))S.week.days.push(t);S.stars+=has('crayon')?2:1;save();hdr();
+  $('pfb').textContent=g?`寫對了！+${g} 分`:'寫對了！（今天練習區積分已滿，星星照拿）';$('pfb').className='fb ok';pi++;pstep=0;setTimeout(pAsk,1000)}
 $('bPDone').onclick=()=>{const it=PQ[pi],r=check(it.c,P2.strokes());
  if(r&&r.empty){$('pfb').textContent='先在格子裡寫字喔';$('pfb').className='fb no';return}
- if(r===null||r.ok){if(pstep===0){pstep=1;pAsk();$('pfb').textContent='描得很好！';$('pfb').className='fb ok';return}
-  const z=pzToday(),g=z.p<PZMAX?3:0;z.p+=g;pgot++;rollWeek();S.week.score+=g;const t=today();if(!S.week.days.includes(t))S.week.days.push(t);S.stars+=has('crayon')?2:1;save();hdr();
-  $('pfb').textContent=g?`寫對了！+${g} 分`:'寫對了！（今天練習區積分已滿，星星照拿）';$('pfb').className='fb ok';pi++;pstep=0;setTimeout(pAsk,1000);return}
+ if(r===null||r.ok)return pPass();
  ptry++;$('pfb').textContent=(r.like?`比較像「${r.like}」喔，`:'')+(pstep===0?'沿著淡淡的字再描一次':ptry>=2?'看一下提示，再寫一次':'再寫一次');$('pfb').className='fb no';
  if(pstep===1&&ptry>=2)$('ghost').textContent=it.c;P2.size()};
 $('bPClear').onclick=()=>P2.size();
+/* 蒙恬手寫板：辨識出的字送進輸入框後批改 */
+const lastHan=v=>{const m=[...v].filter(c=>/[\u3400-\u9fff\uf900-\ufaff]/.test(c));return m[m.length-1]||''};
+function onHw(el,fn){let comp=false;el.addEventListener('compositionstart',()=>comp=true);el.addEventListener('compositionend',()=>{comp=false;fn()});el.addEventListener('input',e=>{if(!comp&&!e.isComposing)fn()})}
+onHw($('hwIn'),()=>{if(answered||!cur||cur.t!=='write')return;const ch=lastHan($('hwIn').value);if(!ch)return;$('hwIn').value='';
+ if(ch===cur.i.c){showAns(false);mark(cur.i,true);return}
+ if(wTry===0){wTry=1;$('fb').textContent=`手寫板辨識成「${ch}」，再寫一次！`;$('fb').className='fb no';return}
+ showAns(false);mark(cur.i,false)});
+onHw($('phwIn'),()=>{const it=PQ[pi];if(!it)return;const ch=lastHan($('phwIn').value);if(!ch)return;$('phwIn').value='';
+ if(ch===it.c)return pPass();ptry++;$('pfb').textContent=`手寫板辨識成「${ch}」，再試一次`;$('pfb').className='fb no';if(pstep===1&&ptry>=2)$('ghost').textContent=it.c});
 $('bPSkip').onclick=()=>{pi++;pstep=0;pAsk()};
 $('bPSay').onclick=()=>{const it=PQ[pi];if(it&&it.v)say(spoken(it.v))};
 $('bPQuit').onclick=()=>{postScore().catch(()=>{});home()};
@@ -3182,8 +3196,9 @@ function report(){rollWeek();const m=ITEMS.filter(i=>P(i.c)&&P(i.c).b>=4).length
  const w=wrongList().slice(0,15).map(i=>`${i.c}（${i.z}・${i.w}，錯${P(i.c).w}次）`).join('、');
  return`生字守衛戰報告 ${ymdOf(new Date())}\n本週（${S.week.k} 起）努力分 ${S.week.score}，打了 ${S.week.ses} 回、${S.week.days.length} 天；連續打卡 ${S.streak} 天。\n字庫 ${ITEMS.length} 字：練過 ${s} 字，已會寫（熟練度4以上）${m} 字。手寫批改：${lvl().n}。\n最常錯的字：${w||'無'}`}
 let rs=0;
-function openParent(){for(const r of document.querySelectorAll('input[name=strict]'))r.checked=r.value===(S.strict||'std');$('strictMsg').textContent='';$('report').value=report();$('copyMsg').textContent='';rs=0;$('bReset').textContent='清除這台電腦的進度';
+function openParent(){$('ppOn').checked=!!S.pp;$('ppMsg').textContent='';for(const r of document.querySelectorAll('input[name=strict]'))r.checked=r.value===(S.strict||'std');$('strictMsg').textContent='';$('report').value=report();$('copyMsg').textContent='';rs=0;$('bReset').textContent='清除這台電腦的進度';
  $('cloudSt').textContent=cloud?(cloud.on()?`已連上排行榜（家長已登入）。${S.name?`暱稱「${S.name}」。`:'尚未設定暱稱。'}遊戲進度會自動存到雲端，換電腦登入同一個帳號就能接著玩。${syncTx?' '+syncTx:''}`:'已連上排行榜，家長尚未登入。登入後進度才會存到雲端。'):(CFG.firebase&&CFG.firebase.apiKey?'有設定雲端，但連線失敗，請檢查 Firebase 設定。':'單機模式（config.js 尚未填 Firebase 設定）。進度只存在這台電腦。');show('parent')};
+$('ppOn').onchange=()=>{S.pp=$('ppOn').checked;save();$('ppMsg').textContent=S.pp?'已開啟：下一題手寫題開始會出現輸入框。':'已關閉。'};
 $('strictBox').addEventListener('change',e=>{if(e.target.name!=='strict')return;S.strict=e.target.value;save();$('strictMsg').textContent=`已改成「${lvl().n}」，下一題開始生效。`});
 $('bCopy').onclick=async()=>{try{await navigator.clipboard.writeText($('report').value);$('copyMsg').textContent='已複製，可以貼給 Claude。'}catch(e){$('report').select();$('copyMsg').textContent='請按 Ctrl+C 複製'}};
 $('bReset').onclick=()=>{if(!rs){rs=1;$('bReset').textContent='再按一次確定清除';return}const k={name:S.name};S=Object.assign(fresh(),k);save();rs=0;$('bReset').textContent='已清除';hdr()};

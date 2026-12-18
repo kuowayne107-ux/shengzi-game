@@ -182,7 +182,7 @@ label{display:block;font-weight:700;margin-top:10px}
 </style>
 <section id="rank" class="hidden">
  <div class="card"><h2>排行榜</h2>
-  <p class="muted">比的是這週的「努力分」：每天練完一回有基本分，手寫題分數比選字題高，連續打卡有加成，打對以前錯的字加更多分。每天前 3 回全額計分，第 4～10 回以 30% 計入；手寫練習區每天最多再加 60 分。每週一重新開始。</p>
+  <p class="muted">比的是這週的「努力分」：每天練完一回有基本分，手寫題分數比選字題高（批改越嚴格分數越高），連續打卡有加成，打對以前錯的字加更多分。每天前 3 回全額計分，第 4～10 回以 30% 計入；手寫練習區每天最多再加 60 分。每週一重新開始。</p>
   <div id="rkLogin" class="hidden">
    <div class="notice"><b>家長登入說明</b>
     <p style="margin:6px 0">排行榜需要由<b>家長</b>用自己的 Google 帳號登入，孩子不需要帳號。</p>
@@ -246,7 +246,14 @@ textarea{width:100%;min-height:150px;font:15px/1.6 inherit;border:2px solid var(
    <p id="srcInfo"></p>
    <p class="muted">字庫由網站統一提供（words.csv），所有人都用同一份題目，排行榜才公平。</p>
   </div>
-  <div class="card"><h2 style="font-size:24px">本週報告</h2>
+  <div class="card"><h2 style="font-size:24px">手寫批改嚴格度</h2>
+   <p class="muted">依孩子的程度選擇。寫字容易挫折的孩子可以先用寬鬆，熟練後再調嚴格。越嚴格，手寫題答對的努力分越高。</p>
+   <div id="strictBox" class="row" style="flex-direction:column;align-items:stretch">
+    <label style="font-weight:400;margin:0"><input type="radio" name="strict" value="loose" style="width:auto;min-height:0"> <b>寬鬆</b>：字形大致對就算過（手寫題 +4 分）</label>
+    <label style="font-weight:400;margin:0"><input type="radio" name="strict" value="std" style="width:auto;min-height:0"> <b>標準</b>：建議設定（手寫題 +5 分）</label>
+    <label style="font-weight:400;margin:0"><input type="radio" name="strict" value="strict" style="width:auto;min-height:0"> <b>嚴格</b>：每一筆的位置都要寫得準（手寫題 +6 分）</label>
+   </div><div class="muted" id="strictMsg"></div>
+   <h2 style="font-size:24px;margin-top:20px">本週報告</h2>
    <p class="muted">按「複製報告」貼給 Claude，就能幫你分析他常錯的字。</p>
    <textarea id="report" readonly></textarea>
    <div class="row"><button class="go" id="bCopy">複製報告</button><span class="muted" id="copyMsg"></span></div>
@@ -256,7 +263,7 @@ textarea{width:100%;min-height:150px;font:15px/1.6 inherit;border:2px solid var(
  </div>
 </section>
 </main>
-<footer class="wrap muted" style="padding-bottom:24px;font-size:13px">生字守衛戰 v1.3 正式版・2026-12-18</footer>
+<footer class="wrap muted" style="padding-bottom:24px;font-size:13px">生字守衛戰 v1.4 正式版・2026-12-18</footer>
 
 <script>
 {
@@ -2902,7 +2909,7 @@ const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(M
 const ymdOf=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
 const today=()=>{const d=new Date();return Math.floor((d.getTime()-d.getTimezoneOffset()*6e4)/864e5)};
 const weekKey=()=>{const d=new Date();d.setDate(d.getDate()-(d.getDay()+6)%7);return ymdOf(d)};
-const fresh=()=>({sup:'',pz:{d:-1,p:0},prog:{},stars:0,streak:0,last:-1,chest:-1,shards:{},owned:['pencil'],eq:'pencil',name:'',week:{k:'',score:0,days:[],ses:0},td:{d:-1,n:0},t:0});
+const fresh=()=>({strict:'std',sup:'',pz:{d:-1,p:0},prog:{},stars:0,streak:0,last:-1,chest:-1,shards:{},owned:['pencil'],eq:'pencil',name:'',week:{k:'',score:0,days:[],ses:0},td:{d:-1,n:0},t:0});
 let S=fresh(),ITEMS=[],SRC='',cloud=null,lastRank=null;
 const P=c=>S.prog[c],eq=id=>S.eq===id,has=id=>S.eq===id||S.sup===id,gOf=id=>G.find(g=>g.id===id)||G[0];
 const maxH=()=>3+(has('eraser')?1:0)+(has('bag')?2:0);
@@ -3018,7 +3025,7 @@ function mark(it,ok){if(answered)return;answered=true;const p=S.prog[it.c]||(S.p
  else if(ok){p.b=Math.min(p.b+1,5);p.d=today()+GAP[p.b];if(t==='pick'&&!again.has(it.c)){again.add(it.c);Q.push({i:it,t:'write'})}}
  else{p.b=Math.max(0,p.b-2);p.d=today();p.w++;if(!again.has(it.c)){again.add(it.c);Q.push({i:it,t:'pick'})}}
  let lvMsg='';
- if(ok){got++;if(mode!=='diag'){sc+=t==='write'?5:2;if(hadW)sc+=5}
+ if(ok){got++;if(mode!=='diag'){sc+=t==='write'?lvl().p:2;if(hadW)sc+=5}
   let st=1+(has('ruler')?1:0)+(has('bag')?1:0)+(t==='write'&&has('stapler')?3:0);if(has('crayon'))st*=2;earned+=st;S.stars+=st}
  else if(!missed.some(m=>m.c===it.c))missed.push(cur.v);
  save();hdr();$('word').innerHTML=wordHTML(cur.v,true);
@@ -3045,8 +3052,9 @@ function dd(a,b){let d=0;for(let i=0;i<a.length;i++)d+=Math.hypot(a[i][0]-b[i][0
 function mt(U,ref,T){const R=nm(ref.map(s=>rsp(s))),nu=U.length,nr=R.length,df=nu-nr,pr=[];for(let i=0;i<nu;i++)for(let j=0;j<nr;j++)pr.push([dd(U[i],R[j]),i,j]);pr.sort((a,b)=>a[0]-b[0]);
  const ui=new Set(),rj=new Set();let good=0,sum=0,cnt=0;for(const[d,i,j]of pr){if(ui.has(i)||rj.has(j))continue;ui.add(i);rj.add(j);sum+=d;cnt++;if(d<T)good++}
  const need=nr>=4?nr-1:nr;return{ok:Math.abs(df)<=(nr>=4?1:0)&&good>=need,cost:(cnt?sum/cnt:9)+.08*Math.abs(df)+.05*(Math.min(nu,nr)-good)}}
-function check(c,S){if(!STK||!STK[c])return null;if(!S.length)return{empty:1};const U=nm(S.map(s=>rsp(s))),m=mt(U,STK[c],.16);if(!m.ok)return{ok:false};
- for(const x of new Set(LOOK.filter(g=>g.includes(c)).join('')))if(x!==c&&STK[x]&&mt(U,STK[x],.16).cost<m.cost)return{ok:false,like:x};return{ok:true}}
+const LVL={loose:{t:.2,p:4,n:'寬鬆'},std:{t:.16,p:5,n:'標準'},strict:{t:.12,p:6,n:'嚴格'}},lvl=()=>LVL[S.strict]||LVL.std;
+function check(c,S){if(!STK||!STK[c])return null;if(!S.length)return{empty:1};const T=lvl().t,U=nm(S.map(s=>rsp(s))),m=mt(U,STK[c],T);if(!m.ok)return{ok:false};
+ for(const x of new Set(LOOK.filter(g=>g.includes(c)).join('')))if(x!==c&&STK[x]&&mt(U,STK[x],T).cost<m.cost+.02)return{ok:false,like:x};return{ok:true}}
 function showAns(self){$('ansC').textContent=cur.i.c;$('selfJudge').classList.toggle('hidden',!self);$('reveal').classList.remove('hidden');$('wbtn').classList.add('hidden');$('word').innerHTML=wordHTML(cur.v,true)}
 $('bClear').onclick=sizeCv;
 $('bDone').onclick=()=>{if(answered)return;const r=check(cur.i.c,P1.strokes());
@@ -3181,10 +3189,11 @@ $('wList').addEventListener('click',e=>{const b=e.target.closest('button');if(b)
 $('bWPrac').onclick=()=>run('practice',shuffle(wrongList().slice(0,10)).map(i=>({i,t:typ(i)})));
 function report(){rollWeek();const m=ITEMS.filter(i=>P(i.c)&&P(i.c).b>=4).length,s=ITEMS.filter(i=>P(i.c)).length;
  const w=wrongList().slice(0,15).map(i=>`${i.c}（${i.z}・${i.w}，錯${P(i.c).w}次）`).join('、');
- return`生字守衛戰報告 ${ymdOf(new Date())}\n本週（${S.week.k} 起）努力分 ${S.week.score}，打了 ${S.week.ses} 回、${S.week.days.length} 天；連續打卡 ${S.streak} 天。\n字庫 ${ITEMS.length} 字：練過 ${s} 字，已會寫（熟練度4以上）${m} 字。\n最常錯的字：${w||'無'}`}
+ return`生字守衛戰報告 ${ymdOf(new Date())}\n本週（${S.week.k} 起）努力分 ${S.week.score}，打了 ${S.week.ses} 回、${S.week.days.length} 天；連續打卡 ${S.streak} 天。\n字庫 ${ITEMS.length} 字：練過 ${s} 字，已會寫（熟練度4以上）${m} 字。手寫批改：${lvl().n}。\n最常錯的字：${w||'無'}`}
 let rs=0;
-function openParent(){$('srcInfo').textContent=`目前使用：${SRC}，共 ${ITEMS.length} 字，${books().length} 冊。`;$('report').value=report();$('copyMsg').textContent='';rs=0;$('bReset').textContent='清除這台電腦的進度';
+function openParent(){for(const r of document.querySelectorAll('input[name=strict]'))r.checked=r.value===(S.strict||'std');$('strictMsg').textContent='';$('srcInfo').textContent=`目前使用：${SRC}，共 ${ITEMS.length} 字，${books().length} 冊。`;$('report').value=report();$('copyMsg').textContent='';rs=0;$('bReset').textContent='清除這台電腦的進度';
  $('cloudSt').textContent=cloud?(cloud.on()?`已連上排行榜（家長已登入）。${S.name?`暱稱「${S.name}」。`:'尚未設定暱稱。'}遊戲進度會自動存到雲端，換電腦登入同一個帳號就能接著玩。${syncTx?' '+syncTx:''}`:'已連上排行榜，家長尚未登入。登入後進度才會存到雲端。'):(CFG.firebase&&CFG.firebase.apiKey?'有設定雲端，但連線失敗，請檢查 Firebase 設定。':'單機模式（config.js 尚未填 Firebase 設定）。進度只存在這台電腦。');show('parent')};
+$('strictBox').addEventListener('change',e=>{if(e.target.name!=='strict')return;S.strict=e.target.value;save();$('strictMsg').textContent=`已改成「${lvl().n}」，下一題開始生效。`});
 $('bCopy').onclick=async()=>{try{await navigator.clipboard.writeText($('report').value);$('copyMsg').textContent='已複製，可以貼給 Claude。'}catch(e){$('report').select();$('copyMsg').textContent='請按 Ctrl+C 複製'}};
 $('bReset').onclick=()=>{if(!rs){rs=1;$('bReset').textContent='再按一次確定清除';return}const k={name:S.name};S=Object.assign(fresh(),k);save();rs=0;$('bReset').textContent='已清除';hdr()};
 

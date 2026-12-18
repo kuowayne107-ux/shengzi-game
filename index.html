@@ -47,8 +47,8 @@ header h1 span{color:#a5e36b}
 .big{font-size:24px;padding:12px 30px;min-height:62px}
 .stage{display:flex;align-items:flex-end;justify-content:space-between;gap:8px}
 .stage svg{display:block}
-.acts{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:16px 0}
-@media(max-width:720px){.acts{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.acts{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;margin:16px 0}
+@media(max-width:900px){.acts{grid-template-columns:repeat(3,minmax(0,1fr))}}@media(max-width:600px){.acts{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .acts button{text-align:left;padding:14px 16px}
 .acts b{display:block;font-size:19px}
 .note{background:#fff3c4;color:#4a3b00;border-radius:12px;padding:8px 12px;font-weight:700;display:inline-block;margin-bottom:10px}
@@ -58,12 +58,13 @@ header h1 span{color:#a5e36b}
   <div>
    <div class="note" id="chestNote"></div> <div class="note" id="lvNote" style="background:#c8f0a0;color:#173300"></div>
    <h2>殭屍來了！<br>守住小屋</h2>
-   <p>每回 8 隻以上的殭屍，最後有殭屍王。新字先選一次，之後就要自己寫出來！</p>
+   <p>每回 8 隻以上的殭屍，最後有殭屍王。新字先選一次，之後就要自己寫出來，寫完會自動批改！</p>
    <button class="go big" id="bStart">開始戰鬥</button>
   </div>
   <div class="stage" id="stage"></div>
  </div>
  <div class="acts">
+  <button id="bPrac"><b>手寫練習區</b><span class="muted" id="pracHint">描一次、寫一次，練就有分</span></button>
   <button id="bColl"><b>守衛收藏</b><span class="muted">收集碎片、換角色</span></button>
   <button id="bRank"><b>排行榜</b><span class="muted" id="rankHint">每週一重新開始</span></button>
   <button id="bWrong"><b>錯題本 <span id="wn"></span></b><span class="muted">常錯的字集中打</span></button>
@@ -121,9 +122,9 @@ header h1 span{color:#a5e36b}
   <button class="say" id="bSay">再聽一次</button>
   <div id="pick" class="opts kai"></div>
   <div id="write" class="hidden"><div class="wr">
-   <div><canvas id="cv" class="tg"></canvas><div class="row" id="wbtn" style="justify-content:center"><button id="bClear">擦掉重寫</button><button class="go" id="bDone">寫好了，看答案</button></div></div>
+   <div><canvas id="cv" class="tg"></canvas><div class="row" id="wbtn" style="justify-content:center"><button id="bClear">擦掉重寫</button><button class="go" id="bDone">寫好了</button></div></div>
    <div id="reveal" class="hidden" style="text-align:center"><div class="tg kai ans" id="ansC"></div>
-    <div class="row" style="justify-content:center"><button style="background:var(--ok);border-color:var(--ok);color:#fff;font-weight:900" id="bRight">我寫對了</button><button class="go" id="bWrongW">還要再練</button></div></div>
+    <div class="row" style="justify-content:center" id="selfJudge"><button style="background:var(--ok);border-color:var(--ok);color:#fff;font-weight:900" id="bRight">我寫對了</button><button class="go" id="bWrongW">還要再練</button></div></div>
   </div></div>
   <div class="fb" id="fb"></div>
   <div class="row" style="justify-content:center;margin:0"><button class="go big hidden" id="bNext">下一隻殭屍</button></div>
@@ -177,7 +178,7 @@ label{display:block;font-weight:700;margin-top:10px}
 </style>
 <section id="rank" class="hidden">
  <div class="card"><h2>排行榜</h2>
-  <p class="muted">比的是這週的「努力分」：每天練完一回有基本分，手寫題分數比選字題高，連續打卡有加成，打對以前錯的字加更多分。每週一重新開始，每天最多前 3 回計分。</p>
+  <p class="muted">比的是這週的「努力分」：每天練完一回有基本分，手寫題分數比選字題高，連續打卡有加成，打對以前錯的字加更多分。每天前 3 回全額計分，第 4～10 回以 30% 計入；手寫練習區每天最多再加 60 分。每週一重新開始。</p>
   <div id="rkLogin" class="hidden">
    <div class="notice"><b>家長登入說明</b>
     <p style="margin:6px 0">排行榜需要由<b>家長</b>用自己的 Google 帳號登入，孩子不需要帳號。</p>
@@ -211,6 +212,24 @@ label{display:block;font-weight:700;margin-top:10px}
 @media(max-width:760px){.pgrid{grid-template-columns:minmax(0,1fr)}}
 textarea{width:100%;min-height:150px;font:15px/1.6 inherit;border:2px solid var(--line);border-radius:12px;padding:10px;background:var(--bg);color:var(--ink)}
 </style>
+<style>
+.trace{position:relative;width:min(300px,80vw);margin:0 auto}
+.trace canvas{width:100%;touch-action:none;display:block}
+.ghost{position:absolute;inset:0;display:grid;place-items:center;font-size:min(225px,60vw);line-height:1;color:rgba(192,57,43,.2);pointer-events:none}
+</style>
+<section id="prac" class="hidden">
+ <div class="qtop"><b id="pn"></b><div class="bar"><i id="pbar"></i></div><button id="bPQuit">離開</button></div>
+ <div class="card">
+  <div class="muted" id="phint" style="text-align:center;font-weight:700"></div>
+  <div class="word" id="pword"></div>
+  <button class="say" id="bPSay">聽讀音</button>
+  <div id="ppad"><div class="trace"><canvas id="pcv" class="tg"></canvas><div class="ghost kai" id="ghost"></div></div>
+   <div class="row" style="justify-content:center"><button id="bPClear">擦掉重寫</button><button class="go" id="bPDone">寫好了</button><button id="bPSkip">跳過這個字</button></div></div>
+  <div class="fb" id="pfb"></div>
+  <div class="row hidden" id="pEnd" style="justify-content:center"><button class="go big" id="bPAgain">再練一組</button><button id="bPHome">回基地</button></div>
+  <p class="muted" style="text-align:center" id="pScore"></p>
+ </div>
+</section>
 <section id="pin" class="hidden">
  <div class="card" style="max-width:420px;margin:0 auto"><h2 style="font-size:24px">家長設定</h2>
   <label for="pinIn">請輸入 4 位數家長密碼</label><input id="pinIn" type="password" inputmode="numeric" maxlength="4" autocomplete="off">
@@ -232,7 +251,7 @@ textarea{width:100%;min-height:150px;font:15px/1.6 inherit;border:2px solid var(
  </div>
 </section>
 </main>
-<footer class="wrap muted" style="padding-bottom:24px;font-size:13px">生字守衛戰 v1.1 正式版・2026-12-17</footer>
+<footer class="wrap muted" style="padding-bottom:24px;font-size:13px">生字守衛戰 v1.2 正式版・2026-12-18</footer>
 
 <script>
 {
@@ -2878,7 +2897,7 @@ const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(M
 const ymdOf=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
 const today=()=>{const d=new Date();return Math.floor((d.getTime()-d.getTimezoneOffset()*6e4)/864e5)};
 const weekKey=()=>{const d=new Date();d.setDate(d.getDate()-(d.getDay()+6)%7);return ymdOf(d)};
-const fresh=()=>({sup:'',prog:{},stars:0,streak:0,last:-1,chest:-1,shards:{},owned:['pencil'],eq:'pencil',name:'',week:{k:'',score:0,days:[],ses:0},td:{d:-1,n:0},t:0});
+const fresh=()=>({sup:'',pz:{d:-1,p:0},prog:{},stars:0,streak:0,last:-1,chest:-1,shards:{},owned:['pencil'],eq:'pencil',name:'',week:{k:'',score:0,days:[],ses:0},td:{d:-1,n:0},t:0});
 let S=fresh(),ITEMS=[],SRC='',cloud=null,lastRank=null;
 const P=c=>S.prog[c],eq=id=>S.eq===id,has=id=>S.eq===id||S.sup===id,gOf=id=>G.find(g=>g.id===id)||G[0];
 const maxH=()=>3+(has('eraser')?1:0)+(has('bag')?2:0);
@@ -2889,6 +2908,7 @@ function parseCSV(tx){const rows=[];for(const line of tx.replace(/^\uFEFF/,'').s
  const f=line.split(',').map(s=>s.trim().replace(/^"|"$/g,''));if(f[0]==='字'&&f[1]==='注音')continue;const[c,z,w,b='',n='']=f;
  if(c&&[...c].length===1&&z&&w&&w.includes(c))rows.push({c,z,w,b,n})}return rows}
 function useRows(rows,src){const m=new Map();for(const r of rows){let it=m.get(r.c);if(!it){it={c:r.c,z:r.z,w:r.w,b:r.b,rows:[]};m.set(r.c,it)}if(!it.rows.some(x=>x.w===r.w))it.rows.push({z:r.z,w:r.w})}ITEMS=[...m.values()];SRC=src}
+async function loadStrokes(){try{const r=await fetch('strokes.json');if(r.ok)STK=await r.json()}catch(e){}}
 async function loadWords(){try{localStorage.removeItem(CSVKEY)}catch(e){}
  try{const res=await fetch('words.csv',{cache:'no-cache'});if(res.ok){const r=parseCSV(await res.text());if(r.length)return useRows(r,'網站字庫 words.csv')}}catch(e){}
  useRows(builtinRows(),'內建字庫（找不到 words.csv）')}
@@ -2898,7 +2918,7 @@ const books=()=>[...new Set(ITEMS.map(i=>i.b||'未分冊'))];
 function save(){S.t=Date.now();try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
 function rollWeek(){const k=weekKey();if(S.week.k!==k)S.week={k,score:0,days:[],ses:0}}
 function hdr(){rollWeek();$('stars').textContent=S.stars;$('streak').textContent=S.streak;$('wscore').textContent=S.week.score}
-function show(id){for(const s of ['home','quiz','result','coll','rank','wrong','parent','pin'])$(s).classList.toggle('hidden',s!==id);scrollTo(0,0)}
+function show(id){for(const s of ['home','quiz','result','coll','rank','wrong','parent','pin','prac'])$(s).classList.toggle('hidden',s!==id);scrollTo(0,0)}
 function say(t){try{const s=speechSynthesis;s.cancel();const u=new SpeechSynthesisUtterance(t);u.lang='zh-TW';u.rate=.8;const v=s.getVoices().find(v=>/zh[-_]TW/i.test(v.lang));if(v)u.voice=v;s.speak(u)}catch(e){}}
 
 /* ---------- 圖 ---------- */
@@ -2965,7 +2985,7 @@ function ask(){cur=Q[qi];answered=false;if(!cur.i){cur.i=nextNew();cur.fresh=!P(
  $('word').innerHTML=wordHTML(cur.v,false);$('fb').textContent='';$('fb').className='fb';$('bNext').classList.add('hidden');
  const w=cur.t==='write';$('pick').classList.toggle('hidden',w);$('write').classList.toggle('hidden',!w);
  $('qhint').textContent=w?'聽聽看，把空格裡的字寫在格子裡':'聽聽看，空格裡是哪個字？';
- if(w){$('reveal').classList.add('hidden');$('wbtn').classList.remove('hidden');sizeCv()}
+ wTry=0;if(w){$('reveal').classList.add('hidden');$('wbtn').classList.remove('hidden');sizeCv()}
  else $('pick').innerHTML=opts(it).map(c=>`<button data-c="${esc(c)}">${esc(c)}</button>`).join('');
  say(spoken(cur.v))}
 function mark(it,ok){if(answered)return;answered=true;const p=S.prog[it.c]||(S.prog[it.c]={b:0,d:0,w:0}),hadW=p.w>0,t=cur.t;
@@ -2986,16 +3006,57 @@ $('pick').addEventListener('click',e=>{const b=e.target.closest('button');if(!b|
 $('bNext').onclick=()=>{qi++;qi>=Q.length?finish():ask()};
 $('bSay').onclick=()=>cur&&cur.v&&say(spoken(cur.v));
 $('bQuit').onclick=home;
-const cv=$('cv'),cx=cv.getContext('2d');let drawing=false;
-function sizeCv(){const r=cv.getBoundingClientRect(),k=devicePixelRatio||1;cv.width=r.width*k;cv.height=r.height*k;cx.setTransform(k,0,0,k,0,0);cx.lineCap='round';cx.lineJoin='round';cx.lineWidth=Math.max(7,r.width/30);cx.strokeStyle='#18201a'}
-const pt=e=>{const r=cv.getBoundingClientRect();return{x:e.clientX-r.left,y:e.clientY-r.top}};
-cv.addEventListener('pointerdown',e=>{drawing=true;cv.setPointerCapture(e.pointerId);const p=pt(e);cx.beginPath();cx.moveTo(p.x,p.y);cx.lineTo(p.x+.1,p.y+.1);cx.stroke()});
-cv.addEventListener('pointermove',e=>{if(!drawing)return;const p=pt(e);cx.lineTo(p.x,p.y);cx.stroke()});
-for(const ev of ['pointerup','pointercancel'])cv.addEventListener(ev,()=>drawing=false);
+let STK=null,wTry=0;
+function pad(cv){const cx=cv.getContext('2d');let dr=false,S=[];const pt=e=>{const r=cv.getBoundingClientRect();return[(e.clientX-r.left)/r.width*100,(e.clientY-r.top)/r.height*100,e.clientX-r.left,e.clientY-r.top]};
+ cv.addEventListener('pointerdown',e=>{dr=true;cv.setPointerCapture(e.pointerId);const p=pt(e);S.push([[p[0],p[1]]]);cx.beginPath();cx.moveTo(p[2],p[3]);cx.lineTo(p[2]+.1,p[3]+.1);cx.stroke()});
+ cv.addEventListener('pointermove',e=>{if(!dr)return;const p=pt(e);S[S.length-1].push([p[0],p[1]]);cx.lineTo(p[2],p[3]);cx.stroke()});
+ for(const ev of ['pointerup','pointercancel'])cv.addEventListener(ev,()=>dr=false);
+ return{strokes:()=>S,size(){const r=cv.getBoundingClientRect(),k=devicePixelRatio||1;cv.width=r.width*k;cv.height=r.height*k;cx.setTransform(k,0,0,k,0,0);cx.lineCap='round';cx.lineJoin='round';cx.lineWidth=Math.max(7,r.width/30);cx.strokeStyle='#18201a';S=[]}}}
+const P1=pad($('cv')),P2=pad($('pcv')),sizeCv=()=>P1.size();
+/* 筆畫比對：不看筆順，只比每一筆的形狀和位置；並和形近字比較，比較像別的字就不算對 */
+function rsp(p,n=12){if(p.length<2)return Array(n).fill(p[0]||[0,0]);const L=[0];for(let i=1;i<p.length;i++)L.push(L[i-1]+Math.hypot(p[i][0]-p[i-1][0],p[i][1]-p[i-1][1]));const T=L[L.length-1];if(T<1e-6)return Array(n).fill(p[0]);const o=[];let j=1;for(let k=0;k<n;k++){const t=T*k/(n-1);while(j<p.length-1&&L[j]<t)j++;const a=L[j-1],b=L[j],r=b>a?(t-a)/(b-a):0;o.push([p[j-1][0]+(p[j][0]-p[j-1][0])*r,p[j-1][1]+(p[j][1]-p[j-1][1])*r])}return o}
+function nm(S){let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;for(const s of S)for(const[x,y]of s){x0=Math.min(x0,x);y0=Math.min(y0,y);x1=Math.max(x1,x);y1=Math.max(y1,y)}const k=Math.max(x1-x0,y1-y0)||1,cx=(x0+x1)/2,cy=(y0+y1)/2;return S.map(s=>s.map(([x,y])=>[(x-cx)/k,(y-cy)/k]))}
+function dd(a,b){let d=0;for(let i=0;i<a.length;i++)d+=Math.hypot(a[i][0]-b[i][0],a[i][1]-b[i][1]);return d/a.length}
+function mt(U,ref,T){const R=nm(ref.map(s=>rsp(s))),nu=U.length,nr=R.length,df=nu-nr,pr=[];for(let i=0;i<nu;i++)for(let j=0;j<nr;j++)pr.push([dd(U[i],R[j]),i,j]);pr.sort((a,b)=>a[0]-b[0]);
+ const ui=new Set(),rj=new Set();let good=0,sum=0,cnt=0;for(const[d,i,j]of pr){if(ui.has(i)||rj.has(j))continue;ui.add(i);rj.add(j);sum+=d;cnt++;if(d<T)good++}
+ const need=nr>=4?nr-1:nr;return{ok:Math.abs(df)<=(nr>=4?1:0)&&good>=need,cost:(cnt?sum/cnt:9)+.08*Math.abs(df)+.05*(Math.min(nu,nr)-good)}}
+function check(c,S){if(!STK||!STK[c])return null;if(!S.length)return{empty:1};const U=nm(S.map(s=>rsp(s))),m=mt(U,STK[c],.16);if(!m.ok)return{ok:false};
+ for(const x of new Set(LOOK.filter(g=>g.includes(c)).join('')))if(x!==c&&STK[x]&&mt(U,STK[x],.16).cost<m.cost)return{ok:false,like:x};return{ok:true}}
+function showAns(self){$('ansC').textContent=cur.i.c;$('selfJudge').classList.toggle('hidden',!self);$('reveal').classList.remove('hidden');$('wbtn').classList.add('hidden');$('word').innerHTML=wordHTML(cur.v,true)}
 $('bClear').onclick=sizeCv;
-$('bDone').onclick=()=>{$('ansC').textContent=cur.i.c;$('reveal').classList.remove('hidden');$('wbtn').classList.add('hidden');$('word').innerHTML=wordHTML(cur.v,true)};
-$('bRight').onclick=()=>{$('reveal').classList.add('hidden');mark(cur.i,true)};
-$('bWrongW').onclick=()=>{$('reveal').classList.add('hidden');mark(cur.i,false)};
+$('bDone').onclick=()=>{if(answered)return;const r=check(cur.i.c,P1.strokes());
+ if(r&&r.empty){$('fb').textContent='先在格子裡寫字喔';$('fb').className='fb no';return}
+ if(r===null)return showAns(true);
+ if(r.ok){showAns(false);mark(cur.i,true);return}
+ if(wTry===0){wTry=1;$('fb').textContent=r.like?`看起來比較像「${r.like}」，再寫一次！`:'差一點！再寫一次（還有 1 次機會）';$('fb').className='fb no';sizeCv();return}
+ showAns(false);mark(cur.i,false)};
+$('bRight').onclick=()=>{$('selfJudge').classList.add('hidden');mark(cur.i,true)};
+$('bWrongW').onclick=()=>{$('selfJudge').classList.add('hidden');mark(cur.i,false)};
+
+/* ---------- 手寫練習區 ---------- */
+const PZMAX=60;let PQ=[],pi=0,pstep=0,ptry=0,pgot=0;
+const pzToday=()=>{const t=today();if(S.pz.d!==t)S.pz={d:t,p:0};return S.pz};
+function pScoreTx(){$('pScore').textContent=`今天練習區積分 ${pzToday().p} / ${PZMAX}（每寫對一個字 +3 分，計入本週排行榜）`}
+function pracStart(){const w=wrongList().slice(0,4);let L=w.concat(shuffle(ITEMS.filter(i=>P(i.c)&&!w.includes(i))).slice(0,6-w.length));
+ if(L.length<6)L=L.concat(ITEMS.filter(i=>!L.includes(i)).slice(0,6-L.length));PQ=shuffle(L);pi=0;pstep=0;pgot=0;$('pEnd').classList.add('hidden');$('ppad').classList.remove('hidden');$('bPSay').classList.remove('hidden');show('prac');pAsk()}
+function pAsk(){if(pi>=PQ.length)return pEnd();const it=PQ[pi];if(!it.v||pstep===0){const r=it.rows[Math.floor(Math.random()*it.rows.length)];it.v={c:it.c,z:r.z,w:r.w}}
+ ptry=0;$('pn').textContent=`第 ${pi+1} / ${PQ.length} 個字`;$('pbar').style.width=(pi/PQ.length*100)+'%';
+ $('phint').textContent=pstep===0?'第 1 步：照著淡淡的字描一次':'第 2 步：不看提示，自己寫一次';
+ $('ghost').textContent=pstep===0?it.c:'';$('pword').innerHTML=wordHTML(it.v,pstep===0);$('pfb').textContent='';$('pfb').className='fb';P2.size();pScoreTx();if(pstep===0)say(spoken(it.v))}
+function pEnd(){$('ppad').classList.add('hidden');$('bPSay').classList.add('hidden');$('pEnd').classList.remove('hidden');$('pword').innerHTML='';$('ghost').textContent='';$('phint').textContent='';
+ $('pfb').textContent=`這組練完了！寫對 ${pgot} 個字`;$('pfb').className='fb ok';$('pbar').style.width='100%';pScoreTx();postScore().catch(()=>{})}
+$('bPDone').onclick=()=>{const it=PQ[pi],r=check(it.c,P2.strokes());
+ if(r&&r.empty){$('pfb').textContent='先在格子裡寫字喔';$('pfb').className='fb no';return}
+ if(r===null||r.ok){if(pstep===0){pstep=1;pAsk();$('pfb').textContent='描得很好！';$('pfb').className='fb ok';return}
+  const z=pzToday(),g=z.p<PZMAX?3:0;z.p+=g;pgot++;rollWeek();S.week.score+=g;const t=today();if(!S.week.days.includes(t))S.week.days.push(t);S.stars+=has('crayon')?2:1;save();hdr();
+  $('pfb').textContent=g?`寫對了！+${g} 分`:'寫對了！（今天練習區積分已滿，星星照拿）';$('pfb').className='fb ok';pi++;pstep=0;setTimeout(pAsk,1000);return}
+ ptry++;$('pfb').textContent=(r.like?`比較像「${r.like}」喔，`:'')+(pstep===0?'沿著淡淡的字再描一次':ptry>=2?'看一下提示，再寫一次':'再寫一次');$('pfb').className='fb no';
+ if(pstep===1&&ptry>=2)$('ghost').textContent=it.c;P2.size()};
+$('bPClear').onclick=()=>P2.size();
+$('bPSkip').onclick=()=>{pi++;pstep=0;pAsk()};
+$('bPSay').onclick=()=>{const it=PQ[pi];if(it&&it.v)say(spoken(it.v))};
+$('bPQuit').onclick=()=>{postScore().catch(()=>{});home()};
+$('bPHome').onclick=home;$('bPAgain').onclick=pracStart;$('bPrac').onclick=pracStart;
 
 /* ---------- 結算 ---------- */
 function finish(){const t=today();rollWeek();
@@ -3003,11 +3064,11 @@ function finish(){const t=today();rollWeek();
  if(S.td.d!==t)S.td={d:t,n:0};
  let score=0;
  if(mode!=='diag'){S.td.n++;const hb=Math.max(0,hearts)*(has('crayon')?4:2);earned+=hb;S.stars+=hb;
-  if(S.td.n<=3){score=20+sc+(bossDown?10:0)+(S.td.n===1?5*Math.min(S.streak,7):0);if(has('globe'))score=Math.round(score*1.1);score=Math.min(300,score)}
+  if(S.td.n<=10){score=20+sc+(bossDown?10:0)+(S.td.n===1?5*Math.min(S.streak,7):0);if(has('globe'))score=Math.round(score*1.1);score=Math.min(300,score);if(S.td.n>3)score=Math.round(score*.3)}
   S.week.score+=score;if(!S.week.days.includes(t))S.week.days.push(t);S.week.ses++}
  save();hdr();
  $('rTitle').textContent=mode==='diag'?'檢測完成！':(bossDown?'守住小屋了！殭屍王被打倒！':'這回打完了！');
- $('rText').textContent=`答對 ${got} 題（共 ${Q.length} 題）`+(mode!=='diag'?`，剩下 ${Math.max(0,hearts)} 顆心。`:'。')+(mode!=='diag'&&S.td.n>3?' 今天已經打超過 3 回，這回不計排行榜分數，但星星照拿！':'');
+ $('rText').textContent=`答對 ${got} 題（共 ${Q.length} 題）`+(mode!=='diag'?`，剩下 ${Math.max(0,hearts)} 顆心。`:'。')+(mode!=='diag'&&S.td.n>10?' 今天已經打超過 10 回，這回不計排行榜分數，但星星照拿！':mode!=='diag'&&S.td.n>3?` 今天第 ${S.td.n} 回：加練的努力分以 30% 計入排行榜。`:'');
  $('gStar').textContent='+'+earned;$('gScore').textContent='+'+score;$('gRank').textContent='—';
  let h='';
  h+=missed.length?`<h2 style="font-size:22px">要再記一下的字</h2><div class="chips">${missed.map(i=>`<div class="chip"><span class="kai">${esc(i.c)}</span><small>${esc(i.z)}・${esc(i.w)}</small></div>`).join('')}</div>`:'<p>全部答對！</p>';
@@ -3107,7 +3168,7 @@ $('bPin').onclick=()=>{if($('pinIn').value===PIN){$('pinIn').value='';openParent
 $('pinIn').addEventListener('keydown',e=>{if(e.key==='Enter')$('bPin').click()});
 
 async function start(d){let s=d&&d.S;if(!s){try{s=JSON.parse(localStorage.getItem(KEY)||'null')}catch(e){}}if(s)S=Object.assign(fresh(),s);
- await loadWords();home();try{speechSynthesis.getVoices()}catch(e){}
+ await loadWords();home();loadStrokes();try{speechSynthesis.getVoices()}catch(e){}
  try{cloud=await initCloud()}catch(e){cloud=null}if(!$('home').classList.contains('hidden'))home()}
 window.claude?.hot?.snapshot?.(()=>({S}));
 window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});

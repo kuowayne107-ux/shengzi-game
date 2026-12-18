@@ -38,6 +38,10 @@ header h1 span{color:#a5e36b}
 <header><div class="wrap"><h1>生字<span>守衛戰</span></h1><div class="pill">★ <b id="stars">0</b></div><div class="pill">連續 <b id="streak">0</b> 天</div><div class="pill">本週 <b id="wscore">0</b> 分</div></div></header>
 
 <main class="wrap" style="padding-block:18px 48px">
+<div class="card hidden" id="syncAsk" style="margin-bottom:14px;border-color:var(--hot)"><b style="font-size:19px">這台電腦和雲端各有一份遊戲進度，要用哪一份？</b>
+ <p class="muted" style="margin:6px 0">沒選到的那一份會被取代，選了就不能復原。不確定的話，通常選「練過的字比較多」的那一份。</p>
+ <div class="row"><button class="go" id="bUseCloud">用雲端的進度</button><span id="syCloud"></span></div>
+ <div class="row"><button id="bUseLocal">用這台電腦的進度</button><span id="syLocal"></span></div></div>
 
 <style>
 .hero{background:linear-gradient(#16213e 0 62%,var(--grass) 62%);color:#fff;border-radius:22px;padding:22px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px;align-items:end;min-height:300px}
@@ -185,6 +189,7 @@ label{display:block;font-weight:700;margin-top:10px}
     <ul><li>用 Google 登入只是為了確認身分，避免他人冒用或灌分。</li>
      <li>系統後台會留存您的 Google Email，僅管理者可見，不做其他用途，也不提供給任何第三人。</li>
      <li>排行榜上只顯示您替孩子取的暱稱和分數，不會顯示姓名、Email 或大頭貼。</li>
+     <li>登入後，孩子的遊戲進度（練過的字、錯題、星星、守衛）會存在雲端您的帳號底下，換一台電腦登入同一個帳號就能接著玩；只有您的帳號讀得到。</li>
      <li>資料保存到您要求刪除，或本遊戲停止服務為止；停止服務時會一併刪除。</li>
      <li>您可以隨時要求查詢或刪除帳號與分數紀錄：<span id="contact"></span></li></ul></div>
    <label style="display:flex;gap:10px;align-items:flex-start;font-weight:400"><input type="checkbox" id="agree" style="width:24px;min-height:24px;margin-top:2px"> 我是孩子的家長或監護人，已閱讀並同意以上說明。</label>
@@ -251,7 +256,7 @@ textarea{width:100%;min-height:150px;font:15px/1.6 inherit;border:2px solid var(
  </div>
 </section>
 </main>
-<footer class="wrap muted" style="padding-bottom:24px;font-size:13px">生字守衛戰 v1.2 正式版・2026-12-18</footer>
+<footer class="wrap muted" style="padding-bottom:24px;font-size:13px">生字守衛戰 v1.3 正式版・2026-12-18</footer>
 
 <script>
 {
@@ -2915,7 +2920,27 @@ async function loadWords(){try{localStorage.removeItem(CSVKEY)}catch(e){}
 const books=()=>[...new Set(ITEMS.map(i=>i.b||'未分冊'))];
 
 /* ---------- 存檔 ---------- */
-function save(){S.t=Date.now();try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+function save(){S.t=Date.now();try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}schedUp()}
+/* ---------- 跨裝置同步 ---------- */
+const SYNCKEY='zombie-shengzi-sync';let upT=null,pendingRemote=null,syncTx='';
+const syncMeta=()=>{try{return JSON.parse(localStorage.getItem(SYNCKEY)||'{}')}catch(e){return{}}};
+const setMeta=m=>{try{localStorage.setItem(SYNCKEY,JSON.stringify(m))}catch(e){}};
+const hasProg=x=>!!(x&&x.prog&&Object.keys(x.prog).length);
+function schedUp(){if(!cloud||!cloud.on()||pendingRemote)return;clearTimeout(upT);upT=setTimeout(syncUp,4000)}
+async function syncUp(){upT=null;if(!cloud||!cloud.on()||pendingRemote)return;const t=S.t||Date.now();
+ try{await cloud.putProg(JSON.stringify(S),t);setMeta({uid:cloud.uid(),base:t});syncTx='進度已存到雲端（'+new Date().toLocaleTimeString('zh-TW')+'）'}catch(e){syncTx='進度上傳失敗，下次存檔會再試'}}
+function adopt(r){S=Object.assign(fresh(),JSON.parse(r.S));try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}setMeta({uid:cloud.uid(),base:r.t});syncTx='已載入雲端進度';
+ hdr();if(!$('home').classList.contains('hidden'))home()}
+async function syncDown(){if(!cloud||!cloud.on())return;let r;try{r=await cloud.getProg()}catch(e){syncTx='讀不到雲端進度';return}
+ const m=syncMeta(),same=m.uid===cloud.uid();
+ if(!r){if(hasProg(S))await syncUp();return}
+ if(!hasProg(S))return adopt(r);
+ if(same&&r.t===m.base){if((S.t||0)>m.base)await syncUp();return}
+ if(same&&(S.t||0)<=m.base)return adopt(r);
+ pendingRemote=r;let R={};try{R=JSON.parse(r.S)}catch(e){}
+ const f=x=>`練過 ${Object.keys(x.prog||{}).length} 字、${x.stars||0} 顆星、${(x.owned||[]).length} 個守衛`;
+ $('syCloud').textContent=f(R)+'（'+new Date(r.t).toLocaleString('zh-TW')+' 存的）';$('syLocal').textContent=f(S);$('syncAsk').classList.remove('hidden');scrollTo(0,0)}
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'&&upT){clearTimeout(upT);syncUp()}});
 function rollWeek(){const k=weekKey();if(S.week.k!==k)S.week={k,score:0,days:[],ses:0}}
 function hdr(){rollWeek();$('stars').textContent=S.stars;$('streak').textContent=S.streak;$('wscore').textContent=S.week.score}
 function show(id){for(const s of ['home','quiz','result','coll','rank','wrong','parent','pin','prac'])$(s).classList.toggle('hidden',s!==id);scrollTo(0,0)}
@@ -3117,6 +3142,8 @@ async function initCloud(){const c=CFG.firebase;if(!c||!c.apiKey)return null;con
  const C={uid:()=>auth.currentUser?auth.currentUser.uid:null,on:()=>!!auth.currentUser,
   async login(){const p=new Au.GoogleAuthProvider();p.setCustomParameters({prompt:'select_account'});await Au.signInWithPopup(auth,p)},
   async logout(){await Au.signOut(auth)},
+  async getProg(){const d=await F.getDoc(F.doc(db,'users',C.uid()));return d.exists()?d.data():null},
+  async putProg(x,t){await F.setDoc(F.doc(db,'users',C.uid()),{S:x,t})},
   async post(){await F.setDoc(F.doc(db,'weeks',S.week.k,'players',C.uid()),{name:S.name,score:S.week.score,days:S.week.days.length,sessions:S.week.ses,updated:F.serverTimestamp()})},
   async top(){const s=await F.getDocs(F.query(F.collection(db,'weeks',S.week.k,'players'),F.orderBy('score','desc'),F.limit(50)));return s.docs.map(d=>({id:d.id,...d.data()}))}};
  return C}
@@ -3136,8 +3163,10 @@ async function rank(){show('rank');rollWeek();$('rkList').innerHTML='';$('rkRiva
   $('rkList').innerHTML=L.map((r,k)=>`<div class="rk ${r.id===me?'me':''}"><b class="n">${k+1}</b><span>${esc(r.name)}</span><span>${esc(r.score)} 分</span><span class="muted">${esc(r.days)} 天</span></div>`).join('')}
  catch(e){$('rkInfo').textContent='連不上排行榜，請稍後再試。'}}
 $('agree').onchange=()=>{$('bLogin').disabled=!$('agree').checked};
-$('bLogin').onclick=async()=>{if(!$('agree').checked)return;try{await cloud.login();rank()}catch(e){$('loginMsg').textContent=e&&e.code==='auth/popup-blocked'?'瀏覽器擋住了登入視窗，請允許彈出視窗後再試一次。':'登入沒有完成，請再試一次。'}};
-$('bLogout').onclick=async()=>{try{await cloud.logout()}catch(e){}rank()};
+$('bLogin').onclick=async()=>{if(!$('agree').checked)return;try{await cloud.login();await syncDown();rank()}catch(e){$('loginMsg').textContent=e&&e.code==='auth/popup-blocked'?'瀏覽器擋住了登入視窗，請允許彈出視窗後再試一次。':'登入沒有完成，請再試一次。'}};
+$('bLogout').onclick=async()=>{if(upT){clearTimeout(upT);await syncUp()}pendingRemote=null;$('syncAsk').classList.add('hidden');try{await cloud.logout()}catch(e){}rank()};
+$('bUseCloud').onclick=()=>{const r=pendingRemote;pendingRemote=null;$('syncAsk').classList.add('hidden');if(r)adopt(r)};
+$('bUseLocal').onclick=async()=>{pendingRemote=null;$('syncAsk').classList.add('hidden');await syncUp()};
 $('bJoin').onclick=()=>{const n=$('nm').value.trim().replace(/[<>]/g,'');
  if(!n||[...n].length>8){$('joinMsg').textContent='暱稱要 1 到 8 個字';return}
  S.name=n;save();rank()};
@@ -3155,7 +3184,7 @@ function report(){rollWeek();const m=ITEMS.filter(i=>P(i.c)&&P(i.c).b>=4).length
  return`生字守衛戰報告 ${ymdOf(new Date())}\n本週（${S.week.k} 起）努力分 ${S.week.score}，打了 ${S.week.ses} 回、${S.week.days.length} 天；連續打卡 ${S.streak} 天。\n字庫 ${ITEMS.length} 字：練過 ${s} 字，已會寫（熟練度4以上）${m} 字。\n最常錯的字：${w||'無'}`}
 let rs=0;
 function openParent(){$('srcInfo').textContent=`目前使用：${SRC}，共 ${ITEMS.length} 字，${books().length} 冊。`;$('report').value=report();$('copyMsg').textContent='';rs=0;$('bReset').textContent='清除這台電腦的進度';
- $('cloudSt').textContent=cloud?(cloud.on()?`已連上排行榜（家長已登入）。${S.name?`暱稱「${S.name}」。`:'尚未設定暱稱。'}`:'已連上排行榜，家長尚未登入。'):(CFG.firebase&&CFG.firebase.apiKey?'有設定雲端，但連線失敗，請檢查 Firebase 設定。':'單機模式（config.js 尚未填 Firebase 設定）。進度只存在這台電腦。');show('parent')};
+ $('cloudSt').textContent=cloud?(cloud.on()?`已連上排行榜（家長已登入）。${S.name?`暱稱「${S.name}」。`:'尚未設定暱稱。'}遊戲進度會自動存到雲端，換電腦登入同一個帳號就能接著玩。${syncTx?' '+syncTx:''}`:'已連上排行榜，家長尚未登入。登入後進度才會存到雲端。'):(CFG.firebase&&CFG.firebase.apiKey?'有設定雲端，但連線失敗，請檢查 Firebase 設定。':'單機模式（config.js 尚未填 Firebase 設定）。進度只存在這台電腦。');show('parent')};
 $('bCopy').onclick=async()=>{try{await navigator.clipboard.writeText($('report').value);$('copyMsg').textContent='已複製，可以貼給 Claude。'}catch(e){$('report').select();$('copyMsg').textContent='請按 Ctrl+C 複製'}};
 $('bReset').onclick=()=>{if(!rs){rs=1;$('bReset').textContent='再按一次確定清除';return}const k={name:S.name};S=Object.assign(fresh(),k);save();rs=0;$('bReset').textContent='已清除';hdr()};
 
@@ -3169,7 +3198,7 @@ $('pinIn').addEventListener('keydown',e=>{if(e.key==='Enter')$('bPin').click()})
 
 async function start(d){let s=d&&d.S;if(!s){try{s=JSON.parse(localStorage.getItem(KEY)||'null')}catch(e){}}if(s)S=Object.assign(fresh(),s);
  await loadWords();home();loadStrokes();try{speechSynthesis.getVoices()}catch(e){}
- try{cloud=await initCloud()}catch(e){cloud=null}if(!$('home').classList.contains('hidden'))home()}
+ try{cloud=window.__testCloud||await initCloud()}catch(e){cloud=null}if(!$('home').classList.contains('hidden'))home();if(cloud&&cloud.on())syncDown()}
 window.claude?.hot?.snapshot?.(()=>({S}));
 window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
 }

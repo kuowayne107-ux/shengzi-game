@@ -220,6 +220,7 @@ textarea{width:100%;min-height:150px;font:15px/1.6 inherit;border:2px solid var(
 <style>
 .trace{position:relative;width:min(300px,80vw);margin:0 auto}
 .trace canvas{width:100%;touch-action:none;display:block}
+body.big #cv,body.big .trace{width:min(94vw,60vh)}body.big .ghost{font-size:min(70vw,45vh)}body.big .say{margin:4px auto 8px}body.big .ch{font-size:52px}body.big .blank i{width:64px;height:64px;font-size:50px}body.big .ans{width:min(60vw,30vh);font-size:min(46vw,23vh)}
 .hwbox{text-align:center;margin-top:12px}.hwbox label{display:block;font-weight:700;margin-bottom:6px}.hwin{font-size:44px!important;width:130px!important;min-height:70px;text-align:center;border:3px solid var(--hot)!important}
 .ghost{position:absolute;inset:0;display:grid;place-items:center;font-size:min(225px,60vw);line-height:1;color:rgba(192,57,43,.2);pointer-events:none}
 </style>
@@ -247,6 +248,7 @@ textarea{width:100%;min-height:150px;font:15px/1.6 inherit;border:2px solid var(
    </div><div class="muted" id="strictMsg"></div>
    <h2 style="font-size:24px;margin-top:20px">蒙恬手寫板</h2>
    <label style="display:flex;gap:10px;align-items:flex-start;font-weight:400;margin:0"><input type="checkbox" id="ppOn" style="width:24px;min-height:24px;margin-top:2px"> 我家用蒙恬手寫板，在「手寫模式」下作答</label>
+   <label style="display:flex;gap:10px;align-items:flex-start;font-weight:400;margin:10px 0 0"><input type="checkbox" id="bigOn" style="width:24px;min-height:24px;margin-top:2px"> 放大手寫格（手寫板切成「滑鼠模式」時建議開啟）</label>
    <p class="muted">開啟後，手寫題旁會多一個輸入框。孩子在手寫板上寫字，蒙恬辨識出來的字會自動送進來批改。若手寫板切成「滑鼠模式」，直接寫在格子裡即可，不用開這個。</p><div class="muted" id="ppMsg"></div>
    <h2 style="font-size:24px;margin-top:20px">本週報告</h2>
    <p class="muted">按「複製報告」貼給 Claude，就能幫你分析他常錯的字。</p>
@@ -258,7 +260,7 @@ textarea{width:100%;min-height:150px;font:15px/1.6 inherit;border:2px solid var(
  </div>
 </section>
 </main>
-<footer class="wrap muted" style="padding-bottom:24px;font-size:13px">生字守衛戰 v1.6 正式版・2026-12-18</footer>
+<footer class="wrap muted" style="padding-bottom:24px;font-size:13px">生字守衛戰 v1.7 正式版・2026-12-18</footer>
 
 <script>
 {
@@ -2904,7 +2906,7 @@ const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(M
 const ymdOf=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
 const today=()=>{const d=new Date();return Math.floor((d.getTime()-d.getTimezoneOffset()*6e4)/864e5)};
 const weekKey=()=>{const d=new Date();d.setDate(d.getDate()-(d.getDay()+6)%7);return ymdOf(d)};
-const fresh=()=>({pp:false,strict:'std',sup:'',pz:{d:-1,p:0},prog:{},stars:0,streak:0,last:-1,chest:-1,shards:{},owned:['pencil'],eq:'pencil',name:'',week:{k:'',score:0,days:[],ses:0},td:{d:-1,n:0},t:0});
+const fresh=()=>({big:false,pp:false,strict:'std',sup:'',pz:{d:-1,p:0},prog:{},stars:0,streak:0,last:-1,chest:-1,shards:{},owned:['pencil'],eq:'pencil',name:'',week:{k:'',score:0,days:[],ses:0},td:{d:-1,n:0},t:0});
 let S=fresh(),ITEMS=[],SRC='',cloud=null,lastRank=null;
 const P=c=>S.prog[c],eq=id=>S.eq===id,has=id=>S.eq===id||S.sup===id,gOf=id=>G.find(g=>g.id===id)||G[0];
 const maxH=()=>3+(has('eraser')?1:0)+(has('bag')?2:0);
@@ -2931,7 +2933,7 @@ const hasProg=x=>!!(x&&x.prog&&Object.keys(x.prog).length);
 function schedUp(){if(!cloud||!cloud.on()||pendingRemote)return;clearTimeout(upT);upT=setTimeout(syncUp,4000)}
 async function syncUp(){upT=null;if(!cloud||!cloud.on()||pendingRemote)return;const t=S.t||Date.now();
  try{await cloud.putProg(JSON.stringify(S),t);setMeta({uid:cloud.uid(),base:t});syncTx='進度已存到雲端（'+new Date().toLocaleTimeString('zh-TW')+'）'}catch(e){syncTx='進度上傳失敗，下次存檔會再試'}}
-function adopt(r){S=Object.assign(fresh(),JSON.parse(r.S));try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}setMeta({uid:cloud.uid(),base:r.t});syncTx='已載入雲端進度';
+function adopt(r){S=Object.assign(fresh(),JSON.parse(r.S));document.body.classList.toggle('big',!!S.big);try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}setMeta({uid:cloud.uid(),base:r.t});syncTx='已載入雲端進度';
  hdr();if(!$('home').classList.contains('hidden'))home()}
 async function syncDown(){if(!cloud||!cloud.on())return;let r;try{r=await cloud.getProg()}catch(e){syncTx='讀不到雲端進度';return}
  const m=syncMeta(),same=m.uid===cloud.uid();
@@ -3012,7 +3014,7 @@ function ask(){cur=Q[qi];answered=false;if(!cur.i){cur.i=nextNew();cur.fresh=!P(
  $('word').innerHTML=wordHTML(cur.v,false);$('fb').textContent='';$('fb').className='fb';$('bNext').classList.add('hidden');
  const w=cur.t==='write';$('pick').classList.toggle('hidden',w);$('write').classList.toggle('hidden',!w);
  $('qhint').textContent=w?'聽聽看，把空格裡的字寫在格子裡':'聽聽看，空格裡是哪個字？';
- wTry=0;$('hwBox').classList.toggle('hidden',!(w&&S.pp));$('hwIn').value='';if(w){$('reveal').classList.add('hidden');$('wbtn').classList.remove('hidden');sizeCv();if(S.pp)setTimeout(()=>$('hwIn').focus(),50)}
+ wTry=0;$('hwBox').classList.toggle('hidden',!(w&&S.pp));$('hwIn').value='';if(w){$('reveal').classList.add('hidden');$('wbtn').classList.remove('hidden');sizeCv();if(S.big)setTimeout(()=>$('qhint').scrollIntoView({block:'start'}),60);if(S.pp)setTimeout(()=>$('hwIn').focus(),50)}
  else $('pick').innerHTML=opts(it).map(c=>`<button data-c="${esc(c)}">${esc(c)}</button>`).join('');
  say(spoken(cur.v))}
 function mark(it,ok){if(answered)return;answered=true;const p=S.prog[it.c]||(S.prog[it.c]={b:0,d:0,w:0}),hadW=p.w>0,t=cur.t;
@@ -3070,7 +3072,7 @@ function pracStart(){const w=wrongList().slice(0,4);let L=w.concat(shuffle(ITEMS
 function pAsk(){if(pi>=PQ.length)return pEnd();const it=PQ[pi];if(!it.v||pstep===0){const r=it.rows[Math.floor(Math.random()*it.rows.length)];it.v={c:it.c,z:r.z,w:r.w}}
  ptry=0;$('hwBoxP').classList.toggle('hidden',!S.pp);$('phwIn').value='';if(S.pp)setTimeout(()=>$('phwIn').focus(),50);$('pn').textContent=`第 ${pi+1} / ${PQ.length} 個字`;$('pbar').style.width=(pi/PQ.length*100)+'%';
  $('phint').textContent=pstep===0?'第 1 步：照著淡淡的字描一次':'第 2 步：不看提示，自己寫一次';
- $('ghost').textContent=pstep===0?it.c:'';$('pword').innerHTML=wordHTML(it.v,pstep===0);$('pfb').textContent='';$('pfb').className='fb';P2.size();pScoreTx();if(pstep===0)say(spoken(it.v))}
+ $('ghost').textContent=pstep===0?it.c:'';$('pword').innerHTML=wordHTML(it.v,pstep===0);$('pfb').textContent='';$('pfb').className='fb';P2.size();if(S.big)setTimeout(()=>$('phint').scrollIntoView({block:'start'}),60);pScoreTx();if(pstep===0)say(spoken(it.v))}
 function pEnd(){$('ppad').classList.add('hidden');$('bPSay').classList.add('hidden');$('pEnd').classList.remove('hidden');$('pword').innerHTML='';$('ghost').textContent='';$('phint').textContent='';
  $('pfb').textContent=`這組練完了！寫對 ${pgot} 個字`;$('pfb').className='fb ok';$('pbar').style.width='100%';pScoreTx();postScore().catch(()=>{})}
 function pPass(){if(pstep===0){pstep=1;pAsk();$('pfb').textContent='描得很好！';$('pfb').className='fb ok';return}
@@ -3196,8 +3198,10 @@ function report(){rollWeek();const m=ITEMS.filter(i=>P(i.c)&&P(i.c).b>=4).length
  const w=wrongList().slice(0,15).map(i=>`${i.c}（${i.z}・${i.w}，錯${P(i.c).w}次）`).join('、');
  return`生字守衛戰報告 ${ymdOf(new Date())}\n本週（${S.week.k} 起）努力分 ${S.week.score}，打了 ${S.week.ses} 回、${S.week.days.length} 天；連續打卡 ${S.streak} 天。\n字庫 ${ITEMS.length} 字：練過 ${s} 字，已會寫（熟練度4以上）${m} 字。手寫批改：${lvl().n}。\n最常錯的字：${w||'無'}`}
 let rs=0;
-function openParent(){$('ppOn').checked=!!S.pp;$('ppMsg').textContent='';for(const r of document.querySelectorAll('input[name=strict]'))r.checked=r.value===(S.strict||'std');$('strictMsg').textContent='';$('report').value=report();$('copyMsg').textContent='';rs=0;$('bReset').textContent='清除這台電腦的進度';
+function openParent(){$('ppOn').checked=!!S.pp;$('bigOn').checked=!!S.big;$('ppMsg').textContent='';for(const r of document.querySelectorAll('input[name=strict]'))r.checked=r.value===(S.strict||'std');$('strictMsg').textContent='';$('report').value=report();$('copyMsg').textContent='';rs=0;$('bReset').textContent='清除這台電腦的進度';
  $('cloudSt').textContent=cloud?(cloud.on()?`已連上排行榜（家長已登入）。${S.name?`暱稱「${S.name}」。`:'尚未設定暱稱。'}遊戲進度會自動存到雲端，換電腦登入同一個帳號就能接著玩。${syncTx?' '+syncTx:''}`:'已連上排行榜，家長尚未登入。登入後進度才會存到雲端。'):(CFG.firebase&&CFG.firebase.apiKey?'有設定雲端，但連線失敗，請檢查 Firebase 設定。':'單機模式（config.js 尚未填 Firebase 設定）。進度只存在這台電腦。');show('parent')};
+const applyBig=()=>document.body.classList.toggle('big',!!S.big);
+$('bigOn').onchange=()=>{S.big=$('bigOn').checked;save();applyBig();$('ppMsg').textContent=S.big?'已放大手寫格。':'手寫格已恢復一般大小。'};
 $('ppOn').onchange=()=>{S.pp=$('ppOn').checked;save();$('ppMsg').textContent=S.pp?'已開啟：下一題手寫題開始會出現輸入框。':'已關閉。'};
 $('strictBox').addEventListener('change',e=>{if(e.target.name!=='strict')return;S.strict=e.target.value;save();$('strictMsg').textContent=`已改成「${lvl().n}」，下一題開始生效。`});
 $('bCopy').onclick=async()=>{try{await navigator.clipboard.writeText($('report').value);$('copyMsg').textContent='已複製，可以貼給 Claude。'}catch(e){$('report').select();$('copyMsg').textContent='請按 Ctrl+C 複製'}};
@@ -3209,7 +3213,7 @@ for(const id of ['bHome1','bHome2','bHome3','bHome4','bHome5'])$(id).onclick=hom
 $('bParent').onclick=openParent;
 
 async function start(d){let s=d&&d.S;if(!s){try{s=JSON.parse(localStorage.getItem(KEY)||'null')}catch(e){}}if(s)S=Object.assign(fresh(),s);
- await loadWords();home();loadStrokes();try{speechSynthesis.getVoices()}catch(e){}
+ await loadWords();document.body.classList.toggle('big',!!S.big);home();loadStrokes();try{speechSynthesis.getVoices()}catch(e){}
  try{cloud=window.__testCloud||await initCloud()}catch(e){cloud=null}if(!$('home').classList.contains('hidden'))home();if(cloud&&cloud.on())syncDown()}
 window.claude?.hot?.snapshot?.(()=>({S}));
 window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
